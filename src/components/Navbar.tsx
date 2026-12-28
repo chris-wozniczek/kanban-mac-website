@@ -71,10 +71,10 @@ export function Navbar() {
             Export
           </a>
           <a
-            href="#build"
+            href="#install"
             className="type-sm font-medium text-[#525866] no-underline transition-[color] duration-150 hover:text-[#111318]"
           >
-            Build
+            Install
           </a>
         </nav>
 

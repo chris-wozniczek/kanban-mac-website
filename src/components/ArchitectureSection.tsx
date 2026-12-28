@@ -5,14 +5,17 @@ import { useReveal } from '../hooks/useReveal'
 const REPO_URL = 'https://github.com/chris-wozniczek/kanban-mac'
 
 const SPECS = [
-  { label: 'Platform', value: 'macOS 14.0 Sonoma or later' },
+  { label: 'Platform', value: 'macOS 14.0 Sonoma or later (Universal)' },
+  { label: 'Install', value: 'Homebrew Cask or Xcode source build' },
   { label: 'Frameworks', value: 'SwiftUI and SwiftData' },
   { label: 'Persistence', value: 'Local on-disk SwiftData store' },
   { label: 'Network footprint', value: 'Zero accounts, zero backend requests' },
-  { label: 'Build toolchain', value: 'Xcode 15.0+ (optional XcodeGen project.yml)' },
 ]
 
 const COMMANDS = {
+  brew: `brew tap chris-wozniczek/tap
+brew trust chris-wozniczek/tap
+brew install --cask kanban-mac`,
   xcode: `git clone https://github.com/chris-wozniczek/kanban-mac.git
 cd kanban-mac
 open KanbanMac.xcodeproj`,
@@ -24,7 +27,7 @@ xcodebuild test -project KanbanMac.xcodeproj -scheme KanbanMac -destination 'pla
 
 export function ArchitectureSection() {
   const { ref, visible } = useReveal()
-  const [buildMode, setBuildMode] = useState<'xcode' | 'cli'>('xcode')
+  const [buildMode, setBuildMode] = useState<'brew' | 'xcode' | 'cli'>('brew')
   const [copied, setCopied] = useState(false)
 
   const handleCopy = async () => {
@@ -39,7 +42,7 @@ export function ArchitectureSection() {
 
   return (
     <section
-      id="build"
+      id="install"
       className="border-t border-[rgba(17,19,24,0.08)] bg-[#eceef2]/70 py-24 sm:py-32"
     >
       <div
@@ -50,10 +53,10 @@ export function ArchitectureSection() {
         <div className="grid gap-14 lg:grid-cols-[0.95fr_1.05fr] lg:items-start">
           <div>
             <h2 className="type-heading text-[#111318]">
-              Native SwiftUI and SwiftData from the ground up.
+              Install with Homebrew or build from source.
             </h2>
             <p className="type-body mt-4 max-w-[54ch] text-[#525866]">
-              No Electron wrapper, no web view, and no background daemon. Clone the repository, open the Xcode project, and run it locally on your Mac.
+              No Electron wrapper, no web view, and no background daemon. Install the prebuilt universal app in seconds via Homebrew, or clone the repository and build locally in Xcode.
             </p>
 
             <dl className="mt-8 divide-y divide-[rgba(17,19,24,0.09)] border-y border-[rgba(17,19,24,0.09)]">
@@ -87,9 +90,22 @@ export function ArchitectureSection() {
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[rgba(17,19,24,0.08)] bg-[#f8f9fb] px-4 py-3">
               <div
                 role="tablist"
-                aria-label="Build method"
+                aria-label="Install method"
                 className="inline-flex rounded-lg border border-[rgba(17,19,24,0.1)] bg-[#eceef2] p-0.5"
               >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={buildMode === 'brew'}
+                  onClick={() => setBuildMode('brew')}
+                  className={`rounded-md px-3 py-1 type-sm font-medium transition-[background-color,color] duration-150 ${
+                    buildMode === 'brew'
+                      ? 'bg-white text-[#111318] shadow-xs'
+                      : 'text-[#525866] hover:text-[#111318]'
+                  }`}
+                >
+                  Homebrew
+                </button>
                 <button
                   type="button"
                   role="tab"
@@ -143,9 +159,11 @@ export function ArchitectureSection() {
 
             <div className="border-t border-[rgba(17,19,24,0.08)] bg-white px-5 py-4">
               <p className="type-sm text-[#525866]">
-                {buildMode === 'xcode'
-                  ? 'Select the KanbanMac scheme in Xcode and press ⌘R to run, or ⌘U to run the unit test suite.'
-                  : 'Builds the macOS target and runs KanbanMacTests covering sorting, reordering, filtering, archiving, and JSON/Markdown export.'}
+                {buildMode === 'brew'
+                  ? 'Installs Kanban.app to /Applications and clears the Gatekeeper quarantine flag automatically. Homebrew 7+ requires the brew trust line (older versions can skip it).'
+                  : buildMode === 'xcode'
+                    ? 'Select the KanbanMac scheme in Xcode and press ⌘R to run, or ⌘U to run the unit test suite.'
+                    : 'Builds the macOS target and runs KanbanMacTests covering sorting, reordering, filtering, archiving, and JSON/Markdown export.'}
               </p>
             </div>
           </div>

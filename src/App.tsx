@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { ArrowUpRight } from 'lucide-react'
+import { ArrowUpRight, Check, Copy, Terminal } from 'lucide-react'
 import {
   INITIAL_PROJECTS,
   INITIAL_TASKS,
@@ -17,11 +17,25 @@ import { ArchitectureSection } from './components/ArchitectureSection'
 import { Footer } from './components/Footer'
 
 const REPO_URL = 'https://github.com/chris-wozniczek/kanban-mac'
+const BREW_COMMAND = `brew tap chris-wozniczek/tap
+brew trust chris-wozniczek/tap
+brew install --cask kanban-mac`
 
 export function App() {
   const [projects, setProjects] = useState<Project[]>(INITIAL_PROJECTS)
   const [activeProjectId, setActiveProjectId] = useState<string>(INITIAL_PROJECTS[0].id)
   const [tasks, setTasks] = useState<TaskItem[]>(INITIAL_TASKS)
+  const [copiedHeroBrew, setCopiedHeroBrew] = useState(false)
+
+  const handleCopyHeroBrew = async () => {
+    try {
+      await navigator.clipboard.writeText(BREW_COMMAND)
+      setCopiedHeroBrew(true)
+      window.setTimeout(() => setCopiedHeroBrew(false), 2000)
+    } catch {
+      setCopiedHeroBrew(false)
+    }
+  }
 
   const activeProject = projects.find((p) => p.id === activeProjectId) ?? projects[0]
 
@@ -122,16 +136,56 @@ export function App() {
                 A local-first SwiftUI and SwiftData task board for personal projects. Instant launch, zero backend, completely open source.
               </p>
 
-              <div className="animate-hero-3 mt-8 flex justify-center">
-                <a
-                  href={REPO_URL}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="btn-primary inline-flex items-center gap-2 rounded-xl px-6 py-3 type-sm font-semibold no-underline"
-                >
-                  <span>View on GitHub</span>
-                  <ArrowUpRight className="h-4 w-4" strokeWidth={1.8} />
-                </a>
+              <div className="animate-hero-3 mx-auto mt-8 max-w-[33rem]">
+                <div className="silver-panel overflow-hidden rounded-2xl text-left shadow-[0_12px_32px_rgba(17,19,24,0.08)]">
+                  <div className="flex items-center justify-between border-b border-[rgba(17,19,24,0.08)] bg-[#f8f9fb] px-4 py-2.5">
+                    <span className="inline-flex items-center gap-1.5 type-sm font-medium text-[#525866]">
+                      <Terminal className="h-3.5 w-3.5 text-[#525866]" strokeWidth={1.8} />
+                      <span>Install via Homebrew</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleCopyHeroBrew}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[rgba(17,19,24,0.12)] bg-white px-2.5 py-1 type-sm font-medium text-[#111318] transition-[background-color] duration-150 hover:bg-[#f1f3f6]"
+                    >
+                      {copiedHeroBrew ? (
+                        <>
+                          <Check className="h-3.5 w-3.5 text-[#4c8c64]" />
+                          <span>Copied</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3.5 w-3.5 text-[#525866]" />
+                          <span>Copy</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                  <pre className="mac-scroll overflow-x-auto bg-[#16181d] px-4 py-3.5 font-mono text-[0.8125rem] leading-relaxed text-[#dbe1ec]">
+                    <code>{BREW_COMMAND}</code>
+                  </pre>
+                </div>
+
+                <div className="mt-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
+                  <a
+                    href={REPO_URL}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="btn-primary inline-flex items-center gap-2 rounded-xl px-5 py-2.5 type-sm font-semibold no-underline"
+                  >
+                    <span>View on GitHub</span>
+                    <ArrowUpRight className="h-4 w-4" strokeWidth={1.8} />
+                  </a>
+                  <a
+                    href={`${REPO_URL}/releases/latest`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-[rgba(17,19,24,0.12)] bg-white/85 px-4 py-2.5 type-sm font-medium text-[#111318] no-underline shadow-[0_1px_2px_rgba(17,19,24,0.04)] transition-[background-color,border-color] duration-150 hover:border-[rgba(17,19,24,0.24)] hover:bg-white"
+                  >
+                    <span>Download .zip</span>
+                    <ArrowUpRight className="h-3.5 w-3.5 text-[#525866]" strokeWidth={1.75} />
+                  </a>
+                </div>
               </div>
             </div>
 
