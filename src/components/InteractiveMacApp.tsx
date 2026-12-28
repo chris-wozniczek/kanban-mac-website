@@ -1217,15 +1217,15 @@ export function InteractiveMacApp({
                                 </p>
                               )}
 
-                              {/* Card Footer: Issue key + Due date + Priority / Move controls */}
-                              <div className="flex items-center justify-between gap-1.5 pt-0.5">
+                              {/* Card Footer: Issue key + Due date + Priority / Move controls (zero layout shift on hover) */}
+                              <div className="flex min-h-[22px] items-center justify-between gap-2 pt-0.5">
                                 <span
-                                  className={`inline-flex items-center gap-1 font-mono text-[0.75rem] ${
+                                  className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap font-mono text-[0.75rem] ${
                                     dark ? 'text-[#8e96a4]' : 'text-[#646d7c]'
                                   }`}
                                 >
                                   <span
-                                    className="inline-block h-2 w-2 rounded-[2px]"
+                                    className="inline-block h-2 w-2 shrink-0 rounded-[2px]"
                                     style={{
                                       backgroundColor:
                                         col.id === 'done'
@@ -1238,9 +1238,35 @@ export function InteractiveMacApp({
                                   {task.issueKey}
                                 </span>
 
-                                <div className="flex items-center gap-1.5">
-                                  {/* Quick move arrows on hover/selection */}
-                                  <div className="hidden items-center gap-0.5 group-hover:flex">
+                                <div className="relative flex shrink-0 items-center justify-end">
+                                  {/* Default metadata (fades out on hover so card size never shifts) */}
+                                  <div className="flex items-center gap-1.5 transition-[opacity] duration-150 group-hover:opacity-0">
+                                    {dueLabel && (
+                                      <span
+                                        className={`inline-flex items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 text-[0.75rem] font-medium tabular-nums ${
+                                          task.dueState === 'overdue'
+                                            ? dark
+                                              ? 'bg-[#3d2326] text-[#f08383]'
+                                              : 'bg-[#fdecec] text-[#b93838]'
+                                            : task.dueState === 'today'
+                                              ? dark
+                                                ? 'bg-[#362f20] text-[#dfb15b]'
+                                                : 'bg-[#f8f1df] text-[#9b6d1b]'
+                                              : dark
+                                                ? 'bg-white/8 text-[#a6aebd]'
+                                                : 'bg-[#eff1f4] text-[#525866]'
+                                        }`}
+                                      >
+                                        <Calendar className="h-3 w-3 shrink-0" strokeWidth={1.7} />
+                                        {dueLabel}
+                                      </span>
+                                    )}
+
+                                    <PriorityGlyph priority={task.priority} />
+                                  </div>
+
+                                  {/* Hover quick-move arrows overlaid in place */}
+                                  <div className="pointer-events-none absolute right-0 top-1/2 flex -translate-y-1/2 items-center gap-0.5 opacity-0 transition-[opacity] duration-150 group-hover:pointer-events-auto group-hover:opacity-100">
                                     {colIdx > 0 && (
                                       <button
                                         type="button"
@@ -1249,8 +1275,8 @@ export function InteractiveMacApp({
                                           stepColumn(task, -1)
                                         }}
                                         aria-label={`Move ${task.issueKey} left`}
-                                        className={`rounded p-0.5 ${
-                                          dark ? 'hover:bg-white/10' : 'hover:bg-black/6'
+                                        className={`rounded p-0.5 transition-[background-color] duration-150 ${
+                                          dark ? 'hover:bg-white/12' : 'hover:bg-black/8'
                                         }`}
                                       >
                                         <ChevronLeft className="h-3.5 w-3.5" />
@@ -1264,37 +1290,14 @@ export function InteractiveMacApp({
                                           stepColumn(task, 1)
                                         }}
                                         aria-label={`Move ${task.issueKey} right`}
-                                        className={`rounded p-0.5 ${
-                                          dark ? 'hover:bg-white/10' : 'hover:bg-black/6'
+                                        className={`rounded p-0.5 transition-[background-color] duration-150 ${
+                                          dark ? 'hover:bg-white/12' : 'hover:bg-black/8'
                                         }`}
                                       >
                                         <ChevronRight className="h-3.5 w-3.5" />
                                       </button>
                                     )}
                                   </div>
-
-                                  {dueLabel && (
-                                    <span
-                                      className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[0.75rem] font-medium tabular-nums ${
-                                        task.dueState === 'overdue'
-                                          ? dark
-                                            ? 'bg-[#3d2326] text-[#f08383]'
-                                            : 'bg-[#fdecec] text-[#b93838]'
-                                          : task.dueState === 'today'
-                                            ? dark
-                                              ? 'bg-[#362f20] text-[#dfb15b]'
-                                              : 'bg-[#f8f1df] text-[#9b6d1b]'
-                                            : dark
-                                              ? 'bg-white/8 text-[#a6aebd]'
-                                              : 'bg-[#eff1f4] text-[#525866]'
-                                      }`}
-                                    >
-                                      <Calendar className="h-3 w-3" strokeWidth={1.7} />
-                                      {dueLabel}
-                                    </span>
-                                  )}
-
-                                  <PriorityGlyph priority={task.priority} />
                                 </div>
                               </div>
                             </div>
