@@ -158,13 +158,27 @@ export function ArchitectureSection() {
             </pre>
 
             <div className="border-t border-[rgba(17,19,24,0.08)] bg-white px-5 py-4">
-              <p className="type-sm text-[#525866]">
-                {buildMode === 'brew'
-                  ? 'Installs Kanban.app to /Applications and clears the Gatekeeper quarantine flag automatically. Homebrew 7+ requires the brew trust line (older versions can skip it).'
-                  : buildMode === 'xcode'
+              {buildMode === 'brew' ? (
+                <div className="space-y-2.5 type-sm text-[#525866]">
+                  <p>
+                    Installs <code className="font-mono text-[#111318]">Kanban.app</code> to{' '}
+                    <code className="font-mono text-[#111318]">/Applications</code> and clears the quarantine flag automatically. Homebrew 7+ requires{' '}
+                    <code className="font-mono text-[#111318]">brew trust</code> for third-party taps (older versions can skip it).
+                  </p>
+                  <p>
+                    Ad-hoc signed (no Apple Developer ID). If macOS shows a &ldquo;Not Opened&rdquo; Gatekeeper warning, run:{' '}
+                    <code className="rounded bg-[#f1f3f6] px-1.5 py-0.5 font-mono text-[0.78rem] text-[#111318]">
+                      xattr -dr com.apple.quarantine /Applications/Kanban.app
+                    </code>
+                  </p>
+                </div>
+              ) : (
+                <p className="type-sm text-[#525866]">
+                  {buildMode === 'xcode'
                     ? 'Select the KanbanMac scheme in Xcode and press ⌘R to run, or ⌘U to run the unit test suite.'
                     : 'Builds the macOS target and runs KanbanMacTests covering sorting, reordering, filtering, archiving, and JSON/Markdown export.'}
-              </p>
+                </p>
+              )}
             </div>
           </div>
         </div>

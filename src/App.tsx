@@ -164,6 +164,12 @@ export function App() {
                   <pre className="mac-scroll overflow-x-auto bg-[#16181d] px-4 py-3.5 font-mono text-[0.8125rem] leading-relaxed text-[#dbe1ec]">
                     <code>{BREW_COMMAND}</code>
                   </pre>
+                  <div className="border-t border-[rgba(17,19,24,0.08)] bg-white px-4 py-2.5 text-[0.75rem] leading-relaxed text-[#525866]">
+                    Ad-hoc signed (no Apple Developer ID). If macOS warns &ldquo;Not Opened&rdquo;, run{' '}
+                    <code className="rounded bg-[#f1f3f6] px-1.5 py-0.5 font-mono text-[0.72rem] text-[#111318]">
+                      xattr -dr com.apple.quarantine /Applications/Kanban.app
+                    </code>
+                  </div>
                 </div>
 
                 <div className="mt-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
