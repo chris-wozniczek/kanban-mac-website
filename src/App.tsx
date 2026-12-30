@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   Archive, ArrowDown, ArrowUpRight, Check, Code2, Copy, FileText, Github,
-  Keyboard, Laptop, Layers3, Monitor, Moon, Smartphone, Sun, Tags, Terminal,
+  Keyboard, Laptop, Layers3, MonitorSmartphone, Moon, Smartphone, Sun, Tags, Terminal,
 } from 'lucide-react'
 
 const REPO_URL = 'https://github.com/chris-wozniczek/kanban-mac'
@@ -84,12 +84,18 @@ function MacScreen({ dark = false, lazy = false }: { dark?: boolean; lazy?: bool
   )
 }
 
-function PhoneScreen({ detail = false, lazy = false }: { detail?: boolean; lazy?: boolean }) {
+const PHONE_SCREENS = {
+  light: 'ios-board',
+  dark: 'ios-board-dark',
+  detail: 'ios-detail',
+}
+
+function PhoneScreen({ variant = 'light', lazy = false }: { variant?: keyof typeof PHONE_SCREENS; lazy?: boolean }) {
   return (
     <div className="phone">
       <img
-        src={detail ? '/screenshots/ios-detail.png' : '/screenshots/ios-board.png'}
-        alt={detail ? 'Kanban task editor on iPhone with Markdown notes, status, priority, due date and labels' : 'Kanban board on iPhone with four status tabs and three Backlog cards'}
+        src={`/screenshots/${PHONE_SCREENS[variant]}.png`}
+        alt={variant === 'detail' ? 'Kanban task editor on iPhone with Markdown notes, status, priority, due date and labels' : `Kanban board on iPhone in ${variant} mode with four status tabs and three Backlog cards`}
         width={1206}
         height={2622}
         loading={lazy ? 'lazy' : 'eager'}
@@ -101,6 +107,7 @@ function PhoneScreen({ detail = false, lazy = false }: { detail?: boolean; lazy?
 
 function Hero() {
   const [theme, setTheme] = useState<'Light' | 'Dark'>('Light')
+  const dark = theme === 'Dark'
   return (
     <section className="hero" id="overview" aria-labelledby="hero-title">
       <div className="wrap">
@@ -119,8 +126,8 @@ function Hero() {
 
         <div className="hero-stage">
           <div className="stage-bar">
-            <span className="stage-label"><Monitor size={16} aria-hidden="true" /> macOS preview</span>
-            <div className="theme-toggle" role="group" aria-label="macOS preview appearance">
+            <span className="stage-label"><MonitorSmartphone size={16} aria-hidden="true" /> macOS &amp; iOS preview</span>
+            <div className="theme-toggle" role="group" aria-label="macOS &amp; iOS preview appearance">
               {(['Light', 'Dark'] as const).map((option) => {
                 const Icon = option === 'Light' ? Sun : Moon
                 return (
@@ -132,8 +139,8 @@ function Hero() {
             </div>
           </div>
           <div className="stage-devices">
-            <div className="stage-mac"><MacScreen dark={theme === 'Dark'} /></div>
-            <div className="stage-phone"><PhoneScreen /></div>
+            <div className="stage-mac"><MacScreen dark={dark} /></div>
+            <div className="stage-phone"><PhoneScreen variant={dark ? 'dark' : 'light'} /></div>
           </div>
         </div>
       </div>
@@ -161,7 +168,7 @@ function Platforms() {
             </figcaption>
           </figure>
           <figure className="phone-card">
-            <div className="phone-card-stage"><PhoneScreen detail lazy /></div>
+            <div className="phone-card-stage"><PhoneScreen variant="detail" lazy /></div>
             <figcaption>
               <p className="eyebrow">02 / iPhone task editor</p>
               <h3>Keep the details on the card.</h3>
