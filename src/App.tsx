@@ -1,231 +1,289 @@
-import { useCallback, useState } from 'react'
-import { ArrowUpRight, Check, Copy, Terminal } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import {
-  INITIAL_PROJECTS,
-  INITIAL_TASKS,
-  generateProjectPrefix,
-  type KanbanColumnId,
-  type Project,
-  type TaskItem,
-} from './data/boardData'
-import { Navbar } from './components/Navbar'
-import { InteractiveMacApp } from './components/InteractiveMacApp'
-import { WorkflowSection } from './components/WorkflowSection'
-import { KeyboardStage } from './components/KeyboardStage'
-import { PortabilitySection } from './components/PortabilitySection'
-import { ArchitectureSection } from './components/ArchitectureSection'
-import { Footer } from './components/Footer'
+  Archive, ArrowDown, ArrowUpRight, Check, Code2, Copy, FileText, Github,
+  Keyboard, Laptop, Layers3, Monitor, Moon, Smartphone, Sun, Tags, Terminal,
+} from 'lucide-react'
 
 const REPO_URL = 'https://github.com/chris-wozniczek/kanban-mac'
-const BREW_COMMAND = `brew tap chris-wozniczek/tap
-brew trust chris-wozniczek/tap
-brew install --cask kanban-mac`
+const RELEASES_URL = `${REPO_URL}/releases/latest`
+const BREW_COMMAND = 'brew install --cask kanban-mac'
+const BREW_SETUP = 'brew tap chris-wozniczek/tap\nbrew trust chris-wozniczek/tap'
+const NAV = [
+  ['#overview', 'Overview'],
+  ['#platforms', 'iPhone & Mac'],
+  ['#features', 'Features'],
+  ['#install', 'Install'],
+]
 
-export function App() {
-  const [projects, setProjects] = useState<Project[]>(INITIAL_PROJECTS)
-  const [activeProjectId, setActiveProjectId] = useState<string>(INITIAL_PROJECTS[0].id)
-  const [tasks, setTasks] = useState<TaskItem[]>(INITIAL_TASKS)
-  const [copiedHeroBrew, setCopiedHeroBrew] = useState(false)
+const FEATURES = [
+  { icon: Layers3, title: 'Native SwiftUI & SwiftData', description: 'Fast startup, familiar controls, and the same data model on Mac and iPhone.' },
+  { icon: Keyboard, title: 'Keyboard-First on Mac', description: 'Capture a task, filter your board, or move a card without leaving the keyboard.' },
+  { icon: FileText, title: 'Full Markdown Notes', description: 'Keep checklists, links, and project notes right on the card. Switch between Write and Preview anytime.' },
+  { icon: Tags, title: 'Priorities, Labels & Due Dates', description: 'See what needs attention with priority markers, custom labels, and due date badges.' },
+  { icon: Archive, title: 'Local-First & Portable', description: 'Archive finished work and export your board as Markdown or JSON. Your data stays on your device.' },
+  { icon: Code2, title: 'Open Source & Free', description: 'No subscription or account. Browse the code and follow development on GitHub.' },
+]
 
-  const handleCopyHeroBrew = async () => {
+function Brand() {
+  return (
+    <a href="#overview" className="brand">
+      <img src="/app-icon.png" alt="" width={32} height={32} />
+      <span>Kanban Mac</span>
+    </a>
+  )
+}
+
+function CopyCommand({ hero = false }: { hero?: boolean }) {
+  const [status, setStatus] = useState<'idle' | 'copied' | 'failed'>('idle')
+  const timeout = useRef<number | undefined>(undefined)
+
+  useEffect(() => () => window.clearTimeout(timeout.current), [])
+
+  async function copy() {
+    window.clearTimeout(timeout.current)
     try {
       await navigator.clipboard.writeText(BREW_COMMAND)
-      setCopiedHeroBrew(true)
-      window.setTimeout(() => setCopiedHeroBrew(false), 2000)
+      setStatus('copied')
+      timeout.current = window.setTimeout(() => setStatus('idle'), 2500)
     } catch {
-      setCopiedHeroBrew(false)
+      setStatus('failed')
     }
   }
 
-  const activeProject = projects.find((p) => p.id === activeProjectId) ?? projects[0]
-
-  const handleCreateProject = useCallback((name: string) => {
-    const prefix = generateProjectPrefix(name)
-    const id = `proj-${Date.now()}`
-    const created: Project = { id, name, prefix, icon: 'terminal' }
-    setProjects((prev) => [...prev, created])
-    setActiveProjectId(id)
-  }, [])
-
-  const handleAddTask = useCallback(
-    (input: Omit<TaskItem, 'id' | 'issueKey'>): TaskItem => {
-      const proj = projects.find((p) => p.id === input.projectId) ?? activeProject
-      const existingNums = tasks
-        .filter((t) => t.projectId === proj.id)
-        .map((t) => Number(t.issueKey.split('-')[1]) || 0)
-      const nextNum = (existingNums.length > 0 ? Math.max(...existingNums) : 0) + 1
-      const created: TaskItem = {
-        ...input,
-        id: `task-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        issueKey: `${proj.prefix}-${nextNum}`,
-      }
-      setTasks((prev) => [...prev, created])
-      return created
-    },
-    [activeProject, projects, tasks],
-  )
-
-  const handleUpdateTask = useCallback((updated: TaskItem) => {
-    setTasks((prev) => prev.map((t) => (t.id === updated.id ? updated : t)))
-  }, [])
-
-  const handleDeleteTask = useCallback((id: string) => {
-    setTasks((prev) => prev.filter((t) => t.id !== id))
-  }, [])
-
-  const handleMoveTask = useCallback(
-    (taskId: string, toColumn: KanbanColumnId, targetTaskId?: string) => {
-      setTasks((prev) => {
-        const moving = prev.find((t) => t.id === taskId)
-        if (!moving) return prev
-        const without = prev.filter((t) => t.id !== taskId)
-        const updated: TaskItem = { ...moving, column: toColumn }
-
-        if (targetTaskId) {
-          const targetIdx = without.findIndex((t) => t.id === targetTaskId)
-          if (targetIdx !== -1) {
-            const copy = [...without]
-            copy.splice(targetIdx, 0, updated)
-            return copy
-          }
-        }
-        return [...without, updated]
-      })
-    },
-    [],
-  )
-
-  const handleArchiveDone = useCallback(() => {
-    let archivedCount = 0
-    setTasks((prev) =>
-      prev.map((t) => {
-        if (t.projectId === activeProject.id && t.column === 'done' && !t.archived) {
-          archivedCount += 1
-          return { ...t, archived: true }
-        }
-        return t
-      }),
-    )
-    return archivedCount
-  }, [activeProject.id])
-
-  const handleRestoreTask = useCallback((taskId: string) => {
-    setTasks((prev) =>
-      prev.map((t) => (t.id === taskId ? { ...t, archived: false, column: 'done' } : t)),
-    )
-  }, [])
-
-  const handleClearArchive = useCallback(() => {
-    setTasks((prev) => prev.filter((t) => !(t.projectId === activeProject.id && t.archived)))
-  }, [activeProject.id])
-
   return (
-    <div className="min-h-screen bg-[#f4f5f7] text-[#111318]">
-      <Navbar />
-
-      <main>
-        {/* Opening Hero: Centered Monumental Headline + Wide Interactive macOS Stage bleeding to y = 0 */}
-        <section className="hero-atmosphere pt-28 pb-20 sm:pt-32 sm:pb-28">
-          <div className="mx-auto max-w-[1180px] px-5 sm:px-8">
-            <div className="mx-auto max-w-[54rem] text-center">
-              <h1 className="animate-hero-1 text-[clamp(2.9rem,6.8vw,5.4rem)] font-bold leading-[0.98] tracking-[-0.038em] text-[#111318]">
-                Native Kanban for macOS and iOS.
-              </h1>
-
-              <p className="animate-hero-2 type-body mx-auto mt-6 max-w-[46ch] text-[#525866]">
-                A local-first SwiftUI and SwiftData task board for personal projects. Instant launch, zero backend, completely open source.
-              </p>
-
-              <div className="animate-hero-3 mx-auto mt-8 max-w-[33rem]">
-                <div className="silver-panel overflow-hidden rounded-2xl text-left shadow-[0_12px_32px_rgba(17,19,24,0.08)]">
-                  <div className="flex items-center justify-between border-b border-[rgba(17,19,24,0.08)] bg-[#f8f9fb] px-4 py-2.5">
-                    <span className="inline-flex items-center gap-1.5 type-sm font-medium text-[#525866]">
-                      <Terminal className="h-3.5 w-3.5 text-[#525866]" strokeWidth={1.8} />
-                      <span>Install for macOS via Homebrew</span>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={handleCopyHeroBrew}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[rgba(17,19,24,0.12)] bg-white px-2.5 py-1 type-sm font-medium text-[#111318] transition-[background-color] duration-150 hover:bg-[#f1f3f6]"
-                    >
-                      {copiedHeroBrew ? (
-                        <>
-                          <Check className="h-3.5 w-3.5 text-[#4c8c64]" />
-                          <span>Copied</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="h-3.5 w-3.5 text-[#525866]" />
-                          <span>Copy</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
-                  <pre className="mac-scroll overflow-x-auto bg-[#16181d] px-4 py-3.5 font-mono text-[0.8125rem] leading-relaxed text-[#dbe1ec]">
-                    <code>{BREW_COMMAND}</code>
-                  </pre>
-                  <div className="border-t border-[rgba(17,19,24,0.08)] bg-white px-4 py-2.5 text-[0.75rem] leading-relaxed text-[#525866]">
-                    Ad-hoc signed (no Apple Developer ID). If macOS warns &ldquo;Not Opened&rdquo;, run{' '}
-                    <code className="rounded bg-[#f1f3f6] px-1.5 py-0.5 font-mono text-[0.72rem] text-[#111318]">
-                      xattr -dr com.apple.quarantine /Applications/Kanban.app
-                    </code>
-                  </div>
-                </div>
-
-                <div className="mt-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
-                  <a
-                    href={REPO_URL}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="btn-primary inline-flex items-center gap-2 rounded-xl px-5 py-2.5 type-sm font-semibold no-underline"
-                  >
-                    <span>View on GitHub</span>
-                    <ArrowUpRight className="h-4 w-4" strokeWidth={1.8} />
-                  </a>
-                  <a
-                    href={`${REPO_URL}/releases/latest`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-[rgba(17,19,24,0.12)] bg-white/85 px-4 py-2.5 type-sm font-medium text-[#111318] no-underline shadow-[0_1px_2px_rgba(17,19,24,0.04)] transition-[background-color,border-color] duration-150 hover:border-[rgba(17,19,24,0.24)] hover:bg-white"
-                  >
-                    <span>Download macOS .zip</span>
-                    <ArrowUpRight className="h-3.5 w-3.5 text-[#525866]" strokeWidth={1.75} />
-                  </a>
-                </div>
-                <p className="mt-4 type-sm text-[#525866]">
-                  On iPhone? <a href="#install" className="font-medium text-[#111318] underline underline-offset-4">Build the iOS app with Xcode.</a>
-                </p>
-              </div>
-            </div>
-
-            <div className="animate-hero-stage mt-12 sm:mt-14">
-              <InteractiveMacApp
-                projects={projects}
-                activeProjectId={activeProject.id}
-                tasks={tasks}
-                onSelectProject={setActiveProjectId}
-                onCreateProject={handleCreateProject}
-                onAddTask={handleAddTask}
-                onUpdateTask={handleUpdateTask}
-                onDeleteTask={handleDeleteTask}
-                onMoveTask={handleMoveTask}
-                onArchiveDone={handleArchiveDone}
-                onRestoreTask={handleRestoreTask}
-                onClearArchive={handleClearArchive}
-              />
-            </div>
-          </div>
-        </section>
-
-        <WorkflowSection />
-        <KeyboardStage />
-        <PortabilitySection project={activeProject} tasks={tasks} />
-        <ArchitectureSection />
-      </main>
-
-      <Footer />
+    <div className="copy-action">
+      <button
+        type="button"
+        className={`button copy-button ${hero ? 'button-primary' : ''}`}
+        onClick={copy}
+        aria-label={`Copy command: ${BREW_COMMAND}`}
+      >
+        <Terminal size={17} aria-hidden="true" />
+        <code>{BREW_COMMAND}</code>
+        <span className="copy-indicator" aria-hidden="true">
+          {status === 'copied' ? <><Check size={15} /> Copied</> : <Copy size={15} />}
+        </span>
+      </button>
+      <span className={status === 'failed' ? 'copy-error' : 'sr-only'} role="status">
+        {status === 'copied' ? 'Copied' : status === 'failed' ? <>Copy unavailable. Run <code>{BREW_COMMAND}</code> in Terminal.</> : ''}
+      </span>
     </div>
   )
 }
 
-export default App
+function MacScreen({ dark = false, lazy = false }: { dark?: boolean; lazy?: boolean }) {
+  return (
+    <img
+      className={`mac-screen ${dark ? 'mac-screen-dark' : ''}`}
+      src={dark ? '/screenshots/macos-board-dark.png' : '/screenshots/macos-board.png'}
+      alt={`Kanban on macOS in ${dark ? 'dark' : 'light'} mode, showing the project sidebar and all four columns of the Personal Website v2 board`}
+      width={1280}
+      height={800}
+      loading={lazy ? 'lazy' : 'eager'}
+    />
+  )
+}
+
+function PhoneScreen({ detail = false, lazy = false }: { detail?: boolean; lazy?: boolean }) {
+  return (
+    <div className="phone">
+      <img
+        src={detail ? '/screenshots/ios-detail.png' : '/screenshots/ios-board.png'}
+        alt={detail ? 'Kanban task editor on iPhone with Markdown notes, status, priority, due date and labels' : 'Kanban board on iPhone with four status tabs and three Backlog cards'}
+        width={1206}
+        height={2622}
+        loading={lazy ? 'lazy' : 'eager'}
+      />
+      <span className="phone-island" aria-hidden="true" />
+    </div>
+  )
+}
+
+function Hero() {
+  const [theme, setTheme] = useState<'Light' | 'Dark'>('Light')
+  return (
+    <section className="hero" id="overview" aria-labelledby="hero-title">
+      <div className="wrap">
+        <div className="hero-intro">
+          <p className="pill"><span aria-hidden="true" />Native for macOS 14+ &amp; iOS 17+</p>
+          <h1 id="hero-title">Your Kanban board,<br className="desktop-break" /> native on Mac and iPhone.</h1>
+          <p className="hero-description">
+            A fast, local-first task board built with SwiftUI and SwiftData. Mac and iPhone share the same data model, with no Electron overhead and no cloud account.
+          </p>
+          <div className="hero-actions">
+            <CopyCommand hero />
+            <a className="button" href={REPO_URL}><Github size={17} aria-hidden="true" /> View on GitHub <ArrowUpRight size={15} aria-hidden="true" /></a>
+          </div>
+          <a className="quiet-link" href="#install">All installation options <ArrowDown size={13} aria-hidden="true" /></a>
+        </div>
+
+        <div className="hero-stage">
+          <div className="stage-bar">
+            <span className="stage-label"><Monitor size={16} aria-hidden="true" /> macOS preview</span>
+            <div className="theme-toggle" role="group" aria-label="macOS preview appearance">
+              {(['Light', 'Dark'] as const).map((option) => {
+                const Icon = option === 'Light' ? Sun : Moon
+                return (
+                  <button type="button" key={option} aria-pressed={theme === option} onClick={() => setTheme(option)}>
+                    <Icon size={13} aria-hidden="true" /> {option}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+          <div className="stage-devices">
+            <div className="stage-mac"><MacScreen dark={theme === 'Dark'} /></div>
+            <div className="stage-phone"><PhoneScreen /></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function Platforms() {
+  return (
+    <section className="section platforms" id="platforms" aria-labelledby="platforms-title">
+      <div className="wrap">
+        <div className="section-intro">
+          <p className="eyebrow">The native apps</p>
+          <h2 id="platforms-title">Designed for iPhone, built for Mac.</h2>
+          <p>Check what’s next on your iPhone, or spread out across four columns on your Mac. Each app fits the way you work on that device.</p>
+        </div>
+
+        <div className="phone-gallery">
+          <figure className="phone-card">
+            <div className="phone-card-stage"><PhoneScreen lazy /></div>
+            <figcaption>
+              <p className="eyebrow">01 / iPhone board</p>
+              <h3>See what’s next at a glance.</h3>
+              <p>Switch between Backlog, In Progress, Blocked, and Done. Search tasks, spot priority and due-date badges, or tap <strong>+ Add a card</strong>.</p>
+            </figcaption>
+          </figure>
+          <figure className="phone-card">
+            <div className="phone-card-stage"><PhoneScreen detail lazy /></div>
+            <figcaption>
+              <p className="eyebrow">02 / iPhone task editor</p>
+              <h3>Keep the details on the card.</h3>
+              <p>Write and preview Markdown notes. Set status, priority, and due date, and organize cards with <strong>#labels</strong>.</p>
+            </figcaption>
+          </figure>
+        </div>
+
+        <div className="dark-band">
+          <div className="dark-band-copy">
+            <p className="eyebrow"><Moon size={15} aria-hidden="true" /> macOS · Dark Mode</p>
+            <h3>Keep moving, hands on the keys.</h3>
+            <p>Manage your board with Mac shortcuts, then archive finished cards or export your work.</p>
+            <ul className="shortcut-list">
+              <li><kbd>⌘N</kbd> New Task</li>
+              <li><kbd>⌘F</kbd> Instant Filter</li>
+              <li><kbd>⌘1–4</kbd> Move Columns</li>
+              <li><span className="shortcut-icon"><Archive size={15} aria-hidden="true" /></span> Archive &amp; Export</li>
+            </ul>
+          </div>
+          <MacScreen dark lazy />
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function Features() {
+  return (
+    <section className="section" id="features" aria-labelledby="features-title">
+      <div className="wrap">
+        <div className="section-intro">
+          <p className="eyebrow">Features</p>
+          <h2 id="features-title">A board that stays out of your way.</h2>
+          <p>Capture, organize, and finish your tasks without an account or a browser tab.</p>
+        </div>
+        <div className="feature-grid">
+          {FEATURES.map(({ icon: Icon, title, description }) => (
+            <article className="feature-card" key={title}>
+              <span className="icon-tile"><Icon size={21} aria-hidden="true" /></span>
+              <h3>{title}</h3>
+              <p>{description}</p>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function Install() {
+  return (
+    <section className="section install-section" id="install" aria-labelledby="install-title">
+      <div className="wrap">
+        <div className="section-intro">
+          <p className="eyebrow">Installation</p>
+          <h2 id="install-title">Get started with Kanban.</h2>
+          <p>Download the Mac app or build Kanban for iPhone from source.</p>
+        </div>
+        <div className="install-grid">
+          <article className="install-card">
+            <span className="icon-tile"><Laptop size={22} aria-hidden="true" /></span>
+            <h3>macOS <span className="version">14+</span></h3>
+            <p>Install with Homebrew or download the latest release ZIP.</p>
+            <CopyCommand />
+            <details>
+              <summary>First time using the Homebrew tap?</summary>
+              <p>Run these before the install command. Older versions of Homebrew can skip <code>brew trust</code>.</p>
+              <pre><code>{BREW_SETUP}</code></pre>
+            </details>
+            <a className="text-link" href={RELEASES_URL}>GitHub Releases <ArrowUpRight size={15} aria-hidden="true" /></a>
+          </article>
+          <article className="install-card">
+            <span className="icon-tile"><Smartphone size={22} aria-hidden="true" /></span>
+            <h3>iOS <span className="version">17+</span></h3>
+            <p>Build the iPhone app from source with Xcode.</p>
+            <ol className="install-steps">
+              <li>Clone the repo and open <code>KanbanMac.xcodeproj</code>.</li>
+              <li>Select the <code>KanbanIOS</code> scheme.</li>
+              <li>Choose an iPhone simulator or device running iOS 17+ and press Run.</li>
+            </ol>
+            <a className="text-link" href={`${REPO_URL}#build--run`}>View build instructions <ArrowUpRight size={15} aria-hidden="true" /></a>
+          </article>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+export function App() {
+  return (
+    <>
+      <a className="skip-link" href="#main">Skip to content</a>
+      <header className="site-header">
+        <div className="wrap header-inner">
+          <Brand />
+          <nav className="site-nav" aria-label="Primary">
+            {NAV.map(([href, title]) => <a href={href} key={href}>{title}</a>)}
+          </nav>
+          <a className="button nav-github" href={REPO_URL}><Github size={16} aria-hidden="true" /> GitHub</a>
+        </div>
+      </header>
+      <main id="main">
+        <Hero />
+        <Platforms />
+        <Features />
+        <Install />
+      </main>
+      <footer className="site-footer">
+        <div className="wrap footer-inner">
+          <div>
+            <Brand />
+            <p>Built by <a href="https://x.com/Chris_Wozniczek">Chris Wozniczek</a>.</p>
+          </div>
+          <nav aria-label="Footer">
+            <a href={REPO_URL}>GitHub</a>
+            <a href={RELEASES_URL}>Releases</a>
+            <a href="https://opensource.org/license/mit">MIT License</a>
+            <a href="https://github.com/chris-wozniczek/kanban-mac-website">Website source</a>
+          </nav>
+        </div>
+      </footer>
+    </>
+  )
+}
