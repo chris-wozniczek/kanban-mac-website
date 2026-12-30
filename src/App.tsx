@@ -129,7 +129,7 @@ export function App() {
           <div className="mx-auto max-w-[1180px] px-5 sm:px-8">
             <div className="mx-auto max-w-[54rem] text-center">
               <h1 className="animate-hero-1 text-[clamp(2.9rem,6.8vw,5.4rem)] font-bold leading-[0.98] tracking-[-0.038em] text-[#111318]">
-                Native Kanban for macOS.
+                Native Kanban for macOS and iOS.
               </h1>
 
               <p className="animate-hero-2 type-body mx-auto mt-6 max-w-[46ch] text-[#525866]">
@@ -141,7 +141,7 @@ export function App() {
                   <div className="flex items-center justify-between border-b border-[rgba(17,19,24,0.08)] bg-[#f8f9fb] px-4 py-2.5">
                     <span className="inline-flex items-center gap-1.5 type-sm font-medium text-[#525866]">
                       <Terminal className="h-3.5 w-3.5 text-[#525866]" strokeWidth={1.8} />
-                      <span>Install via Homebrew</span>
+                      <span>Install for macOS via Homebrew</span>
                     </span>
                     <button
                       type="button"
@@ -188,10 +188,13 @@ export function App() {
                     rel="noreferrer"
                     className="inline-flex items-center gap-1.5 rounded-xl border border-[rgba(17,19,24,0.12)] bg-white/85 px-4 py-2.5 type-sm font-medium text-[#111318] no-underline shadow-[0_1px_2px_rgba(17,19,24,0.04)] transition-[background-color,border-color] duration-150 hover:border-[rgba(17,19,24,0.24)] hover:bg-white"
                   >
-                    <span>Download .zip</span>
+                    <span>Download macOS .zip</span>
                     <ArrowUpRight className="h-3.5 w-3.5 text-[#525866]" strokeWidth={1.75} />
                   </a>
                 </div>
+                <p className="mt-4 type-sm text-[#525866]">
+                  On iPhone? <a href="#install" className="font-medium text-[#111318] underline underline-offset-4">Build the iOS app with Xcode.</a>
+                </p>
               </div>
             </div>
 

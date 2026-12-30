@@ -5,8 +5,8 @@ import { useReveal } from '../hooks/useReveal'
 const REPO_URL = 'https://github.com/chris-wozniczek/kanban-mac'
 
 const SPECS = [
-  { label: 'Platform', value: 'macOS 14.0 Sonoma or later (Universal)' },
-  { label: 'Install', value: 'Homebrew Cask or Xcode source build' },
+  { label: 'macOS 14 or later', value: 'Homebrew Cask or Xcode source build' },
+  { label: 'iOS 17 or later', value: 'Xcode source build' },
   { label: 'Frameworks', value: 'SwiftUI and SwiftData' },
   { label: 'Persistence', value: 'Local on-disk SwiftData store' },
   { label: 'Network footprint', value: 'Zero accounts, zero backend requests' },
@@ -56,7 +56,7 @@ export function ArchitectureSection() {
               Install with Homebrew or build from source.
             </h2>
             <p className="type-body mt-4 max-w-[54ch] text-[#525866]">
-              No Electron wrapper, no web view, and no background daemon. Install the prebuilt universal app in seconds via Homebrew, or clone the repository and build locally in Xcode.
+              Install the universal macOS app with Homebrew, or build either app from source in Xcode. To run the iOS app, select the KanbanIOS scheme and an iPhone or iPhone simulator.
             </p>
 
             <dl className="mt-8 divide-y divide-[rgba(17,19,24,0.09)] border-y border-[rgba(17,19,24,0.09)]">
@@ -175,7 +175,7 @@ export function ArchitectureSection() {
               ) : (
                 <p className="type-sm text-[#525866]">
                   {buildMode === 'xcode'
-                    ? 'Select the KanbanMac scheme in Xcode and press ⌘R to run, or ⌘U to run the unit test suite.'
+                    ? 'Select the KanbanMac scheme for macOS or KanbanIOS for iOS. Press ⌘R to run, or ⌘U to run the unit test suite.'
                     : 'Builds the macOS target and runs KanbanMacTests covering sorting, reordering, filtering, archiving, and JSON/Markdown export.'}
                 </p>
               )}
